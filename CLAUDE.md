@@ -85,7 +85,7 @@ Read this first. It carries over what was learned in earlier chats with the owne
   `npx firebase-tools deploy --only hosting --project mkai-c042b --non-interactive`, delete the file.
 - Alternative: GitHub Actions workflow "Deploy to Firebase" (.github/workflows/firebase-deploy.yml,
   manual run) using the repo secret `FIREBASE_SERVICE_ACCOUNT`.
-- Firebase serves v104 (deployed 2026-11-19; v104 = easier Training Room for students): Workspace, Image Studio, Independent mode, NOVA Mini v2,
+- Firebase serves v106 (deployed 2026-11-30; v105 Mind Quest sync button, v106 space intro js/intro.js): Workspace, Image Studio, Independent mode, NOVA Mini v2,
   Team Training Room. New Firestore rules (v101 security + trainingData + team code) live 2026-11-19.
   Deploy key has the "Firebase Rules Admin" role, so rules can be published from the session
   (Rules API: create ruleset + update release; the :test call is still not permitted).
