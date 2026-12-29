@@ -6,7 +6,7 @@ import { createEngine, AGENTS, STATES } from "./engine.js";
 import { createTools } from "./tools.js";
 import { createMemory } from "./memory.js";
 import { independent, setIndependent } from "../independent.js";
-import { BRAINS, chosenBrain, setBrain, webgpu, brainDownloaded, loadBrain, deleteBrain } from "../localbrain.js";
+import { BRAINS, chosenBrain, setBrain, webgpu, brainDownloaded, loadBrain, deleteBrain, brainError } from "../localbrain.js";
 
 let overlay = null;
 const el = (tag, props = {}, ...kids) => {
@@ -397,14 +397,14 @@ export function openWorkspace({ uid = "guest", tab = "agent", prefill = "", onCl
     const dl = btn("Download and test", async () => {
       const b = chosenBrain();
       if (!b) return;
-      dl.disabled = true; bar.hidden = false;
+      dl.disabled = true; bar.hidden = false; msg.textContent = "Starting download…";
       try {
         const eng = await loadBrain(b, ({ text, progress }) => { bar.value = progress || 0; msg.textContent = text; });
         msg.textContent = "Ready. Testing…";
         const r = await eng.chat.completions.create({ messages: [{ role: "user", content: "Say hello in one short sentence." }], max_tokens: 30 });
         msg.textContent = `Ready on this device. Test answer: "${(r.choices?.[0]?.message?.content || "").trim()}"`;
       } catch (e) {
-        msg.textContent = `Couldn't load it: ${e.message}`;
+        msg.textContent = brainError(e);
       } finally { dl.disabled = false; bar.hidden = true; }
     }, "small");
     const del = btn("Delete from this device", async () => { const b = chosenBrain(); if (b && confirm(`Delete ${b.name} from this device? You can download it again later.`)) { await deleteBrain(b); msg.textContent = "Deleted."; } }, "ghost small");
