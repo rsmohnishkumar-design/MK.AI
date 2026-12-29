@@ -1,11 +1,11 @@
 // Nova AI service worker: makes the app installable and lets it open offline.
 // Bump CACHE when shipping changes that must reach installed apps right away.
 // Paths are relative to this file, so it works under /MK.AI/ on GitHub Pages.
-const CACHE = "mkai-v107";
+const CACHE = "mkai-v108";
 const SHELL = [
   "./",
-  "style.css?v=107",
-  "js/app.js?v=107",
+  "style.css?v=108",
+  "js/app.js?v=108",
   "js/ai.js",
   "js/avatar.js",
   "js/robot.js",
@@ -13,9 +13,9 @@ const SHELL = [
   "js/independent.js",
   "js/localbrain.js",
   "js/trainer.js",
-  "js/intro.js?v=107",
+  "js/intro.js?v=108",
   "training.html",
-  "training.css?v=107",
+  "training.css?v=108",
   "js/nova/llm.js",
   "js/nova/tokenizer.js",
   "js/agent/engine.js",

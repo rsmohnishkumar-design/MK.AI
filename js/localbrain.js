@@ -67,6 +67,16 @@ export async function loadBrain(brain = chosenBrain(), onProgress = () => {}) {
   }
 }
 
+// Turns WebLLM's technical errors into something a person can act on.
+export function brainError(e) {
+  const m = String(e?.message || e || "");
+  if (/failed to fetch|networkerror|load failed|err_|cors/i.test(m)) return "Couldn't download the model files. They come from huggingface.co, which this network may block (school Wi-Fi often does). Try home Wi-Fi or mobile data, then press the button again.";
+  if (/quota|storage|space/i.test(m)) return "This device doesn't have enough free storage for this brain. Free some space, or pick a smaller brain.";
+  if (/webgpu|adapter|device lost|gpu/i.test(m)) return "This device's graphics chip couldn't run the model. Try a smaller brain (SmolLM2 360M), or use Chrome/Edge on a laptop.";
+  if (/memory|oom|allocation/i.test(m)) return "Not enough memory on this device for this brain. Pick a smaller one.";
+  return `Couldn't load it (${m.slice(0, 160)}).`;
+}
+
 export async function deleteBrain(brain) {
   try {
     const l = await loadLib();
