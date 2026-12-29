@@ -1889,6 +1889,12 @@ body.avatar-on { overflow: hidden; }
 .nw-chip { font-size: 13px; color: var(--accent); max-width: 50vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nw-check { font-size: 13.5px; color: var(--paper-dim); display: inline-flex; gap: 6px; align-items: center; }
 .nw-check.big { font-size: 15px; color: var(--paper); margin-bottom: 12px; }
+.nw-brain { margin: 14px 0; padding: 12px 14px; border: 1px solid var(--panel-border); border-radius: 12px; background: var(--ink-soft); }
+.nw-brain .nw-check { display: flex; flex-wrap: wrap; margin: 6px 0 10px; }
+.nw-brain select { flex: 1; min-width: 0; max-width: 100%; background: var(--ink); color: var(--paper); border: 1px solid var(--panel-border); border-radius: 10px; padding: 9px 10px; font: inherit; font-size: 14px; }
+.nw-brain select:disabled { opacity: .55; }
+.nw-brain progress { width: 100%; height: 8px; margin: 8px 0 4px; accent-color: var(--accent); }
+.nw-brain .nw-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .nw-task { display: flex; flex-direction: column; gap: 10px; }
 .nw-task-head { display: flex; gap: 10px; align-items: flex-start; }
 .nw-goal { flex: 1; min-width: 0; overflow-wrap: anywhere; }

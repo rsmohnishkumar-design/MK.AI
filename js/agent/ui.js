@@ -6,6 +6,7 @@ import { createEngine, AGENTS, STATES } from "./engine.js";
 import { createTools } from "./tools.js";
 import { createMemory } from "./memory.js";
 import { independent, setIndependent } from "../independent.js";
+import { BRAINS, chosenBrain, setBrain, webgpu, brainDownloaded, loadBrain, deleteBrain } from "../localbrain.js";
 
 let overlay = null;
 const el = (tag, props = {}, ...kids) => {
@@ -363,6 +364,7 @@ export function openWorkspace({ uid = "guest", tab = "agent", prefill = "", onCl
       el("label", { className: "nw-check big" }, sw, " Independent mode: ", ind ? "ON — only Nova's own engines; no outside AI service is called" : "off — Nova also uses outside AI services (Gemini, Groq, …)"),
       el("p", { className: "nw-hint", textContent: "Nova's own engines today: maths and science solvers, the knowledge base, analytics and forecasting, the agent engine, the drawing engine, and the experimental NOVA LLM. They can't yet match outside AI for open conversation, research or photo-quality pictures." }),
     );
+    renderBrain();
     const rows = [
       ["Chat and text generation", ind ? "Own engines only" : "Working", ind ? "Outside AI is off: only Nova's own solvers and knowledge answer." : "Free AI services, Gemini through Firebase as backup."],
       ["Agent engine (plan, run, verify)", "Working", "Real task states, saved on this device, cancel and resume."],
@@ -374,12 +376,54 @@ export function openWorkspace({ uid = "guest", tab = "agent", prefill = "", onCl
       ["Code running", "Working", "Python in a sandbox on this device (Pyodide); first run downloads it."],
       ["Memory", deps.memory.enabled ? "On" : "Off", "On this device only; you can view and delete everything."],
       ["Nova Gateway (keys on server, server limits)", status.gateway ? "On" : "Not set up", status.gateway ? "AI keys stay on the server." : "Waiting for the owner to deploy it (gateway/README.md)."],
+      ["Alpaca Local (on-device open-source brain)", chosenBrain() ? "On" : "Off", chosenBrain() ? `${chosenBrain().name} runs on this device: private and offline-capable.` : "Choose one above: SmolLM2, Qwen 2.5 or Phi-3.5 (open-source, free)."],
       ["NOVA LLM (own model)", "Experimental", "NOVA Mini v2 (2.4M parameters): trained by this project on its own data, runs on your device. Test perplexity 46.7 (v1: 58.3), but facts are usually wrong, so it is shown only as a research preview."],
       ["Physical robot", "Optional", "Only when you connect one yourself; it follows the avatar, nothing else."],
       ["AGI / self-awareness", "Research only", "Nova AI is not conscious or generally intelligent. See docs/RESEARCH.md."],
     ];
     body.append(el("table", { className: "nw-table" }, el("thead", {}, el("tr", {}, ["Capability", "Status", "Details"].map((h) => el("th", { textContent: h })))), el("tbody", {}, rows.map(([a, b, c]) => el("tr", {}, el("td", { textContent: a }), el("td", { className: `st-${b.split(" ")[0].toLowerCase()}`, textContent: b }), el("td", { textContent: c }))))));
   }
+
+  // ----- Alpaca Local: open-source brains on this device -----
+  function renderBrain() {
+    const box = el("section", { className: "nw-brain" });
+    body.append(box);
+    const chosen = chosenBrain();
+    const pick = el("select", { ariaLabel: "On-device brain" },
+      el("option", { value: "", textContent: "Off" }),
+      ...BRAINS.map((b) => el("option", { value: b.id, textContent: `${b.name} (${b.size}): ${b.note}`, selected: chosen?.id === b.id })));
+    const msg = el("p", { className: "nw-meta", textContent: "" });
+    const bar = el("progress", { max: 1, value: 0, hidden: true });
+    const dl = btn("Download and test", async () => {
+      const b = chosenBrain();
+      if (!b) return;
+      dl.disabled = true; bar.hidden = false;
+      try {
+        const eng = await loadBrain(b, ({ text, progress }) => { bar.value = progress || 0; msg.textContent = text; });
+        msg.textContent = "Ready. Testing…";
+        const r = await eng.chat.completions.create({ messages: [{ role: "user", content: "Say hello in one short sentence." }], max_tokens: 30 });
+        msg.textContent = `Ready on this device. Test answer: "${(r.choices?.[0]?.message?.content || "").trim()}"`;
+      } catch (e) {
+        msg.textContent = `Couldn't load it: ${e.message}`;
+      } finally { dl.disabled = false; bar.hidden = true; }
+    }, "small");
+    const del = btn("Delete from this device", async () => { const b = chosenBrain(); if (b && confirm(`Delete ${b.name} from this device? You can download it again later.`)) { await deleteBrain(b); msg.textContent = "Deleted."; } }, "ghost small");
+    pick.addEventListener("change", () => { setBrain(pick.value); renderStatusAgain(); });
+    box.append(
+      el("h3", { className: "nw-h", textContent: "Alpaca Local: open-source brains on your device" }),
+      el("p", { className: "nw-hint", textContent: "Free open-source AI models that run on this device itself: private, and they work offline after one download. Used in Independent mode, and as a backup when the online AI can't answer. Smaller and less clever than the big online models (GPT-OSS 120B, Llama 3.3 70B), which Nova uses when online." }),
+      el("label", { className: "nw-check" }, "Brain: ", pick),
+    );
+    (async () => {
+      const gpu = await webgpu();
+      if (!gpu) { box.append(el("p", { className: "nw-meta", textContent: "This browser can't run on-device AI (it needs WebGPU: a recent Chrome or Edge on a laptop, or Chrome on a newer Android tablet). Nova still works normally with the online AI." })); pick.disabled = true; return; }
+      if (chosenBrain()) {
+        msg.textContent = (await brainDownloaded()) ? "Downloaded and ready on this device." : `Not downloaded yet (${chosenBrain().size}). Use Wi-Fi.`;
+        box.append(el("div", { className: "nw-row" }, dl, del), bar, msg);
+      }
+    })();
+  }
+  function renderStatusAgain() { if (current === "status") show("status"); }
 
   show(tab, prefill);
 }

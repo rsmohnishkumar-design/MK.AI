@@ -7,6 +7,7 @@ import { geminiStream } from "./gemini-rest.js";
 import { needsVision, withFileText } from "./attach.js";
 import { gatewayOn, GATEWAY_PROVIDER, idToken, gatewayResearch } from "./gateway.js";
 import { independent, INDEPENDENT_NOTE } from "./independent.js";
+import { chosenBrain, webgpu, brainDownloaded, localChat } from "./localbrain.js";
 
 // Answers come from the free AI services whose keys the admin saved in the
 // vault (Groq, Cerebras, OpenRouter, GitHub Models), then from Gemini through
@@ -389,7 +390,11 @@ export async function askGemini(question, history, knowledge, onText = () => {},
   const stop = signal || globalThis.mkaiStop || null;
   if (stop?.aborted) throw httpError(499, "stopped");
   // Independent mode: no outside AI service is called, and nothing falls back to one.
-  if (independent()) return novaAnswer(question, onText, stop);
+  // (An on-device open-source brain, if the person chose one, runs on the device too.)
+  if (independent()) {
+    if (!media.length && chosenBrain() && (await webgpu())) return localAnswer(system ? `${system}\n\nQuestion: ${asked}` : asked, history, onText, stop);
+    return novaAnswer(question, onText, stop);
+  }
   const ctx = {
     stop,
     contents: [
@@ -427,7 +432,34 @@ export async function askGemini(question, history, knowledge, onText = () => {},
       if (!worthRetrying(err)) break;
     }
   }
+  // Every online service failed (offline, used up, down): the on-device brain answers,
+  // but only if it is already downloaded, so a big download never starts by surprise.
+  if (!media.length && !stop?.aborted && chosenBrain() && (await brainDownloaded())) {
+    try {
+      return await localAnswer(system ? `${system}\n\nQuestion: ${asked}` : asked, history, onText, stop);
+    } catch (err) {
+      if (stop?.aborted) throw httpError(499, "stopped");
+      console.warn("on-device brain failed:", err);
+    }
+  }
   throw lastError;
+}
+
+// Alpaca Local: an open-source model running on this device (js/localbrain.js).
+async function localAnswer(question, history, onText, stop) {
+  const brain = chosenBrain();
+  const footer = `\n\n_Answered on your device by ${brain.name} (open-source, ${brain.licence}). Nothing you typed left your device._`;
+  const text = await localChat(
+    [...history.map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", content: String(m.content || "") })), { role: "user", content: question }],
+    {
+      signal: stop,
+      onText: (t) => onText(t),
+      onProgress: ({ progress }) => onText(`Getting Alpaca Local ready (${brain.name}, ${brain.size}, downloaded only the first time)… ${Math.round((progress || 0) * 100)}%`),
+    },
+  );
+  if (stop?.aborted) throw httpError(499, "stopped");
+  if (!text) throw httpError(500, "local: empty answer");
+  return { answer: text + footer, searchSuggestions: null, by: `local:${brain.id}` };
 }
 
 export function aiErrorMessage(err) {
