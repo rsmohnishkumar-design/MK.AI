@@ -42,7 +42,7 @@ Read this first. It carries over what was learned in earlier chats with the owne
   needs the owner's Cloudflare account (gateway/README.md). GATEWAY_URL in firebase-config.js.
 - firestore.rules changed (keys admin-only, usage can't be lowered, shared learned answers
   admin-only). The owner must paste them into the Firebase console WITH their real codes.
-- Tests: tests/README.md (agent 31, gateway 14, rules 21, tokenizer 10, browser e2e 21, training room 21).
+- Tests: tests/README.md (agent 31, gateway 14, rules 21, tokenizer 10, browser e2e 21, training room 21, local brain 9).
 - nova-llm/: our own tokenizer (tested) + PyTorch model/training (untested here). docs/RESEARCH.md.
 
 ## NOVA's own models
@@ -66,11 +66,17 @@ Read this first. It carries over what was learned in earlier chats with the owne
   GET /api/nova-export accepting (a) Nova admin Firebase ID token or (b) Google ID token of
   firebase-adminsdk-fbsvc (aud https://mindquest-learn.pages.dev). Built in the Mind Quest session.
   Training Room has an admin-only "Sync from Mind Quest" button (v105).
+- Alpaca Local (v107): js/localbrain.js runs open-source models ON the user's device via WebLLM 0.2.89
+  (jsdelivr) + WebGPU: SmolLM2 360M, Qwen2.5 1.5B, Phi-3.5 mini (picker in Workspace → Status).
+  Used in Independent mode and as fallback when online AI fails (only if already downloaded).
+  Big open models online come from vault keys: Groq key is SET (GPT-OSS 120B, Llama 3.3 70B);
+  Cerebras/OpenRouter keys not set (would add Qwen 3, DeepSeek, Gemma). Cloudflare Workers AI not set up.
+  The session's network can't reach huggingface.co/jsdelivr, so real model loading is untested here.
 - Owner wants the vault and its API keys KEPT. Independent mode is optional and off by default.
 
 ## Versioning — bump on every app change
 - sw.js `CACHE = "mkai-vNNN"` and `?v=NNN` on scripts/styles in index.html and vault.html.
-- Current version: v106. New files must be added to the sw.js precache list.
+- Current version: v107. New files must be added to the sw.js precache list.
 
 ## Workflow the owner expects
 1. Develop on branch `claude/repo-integration-sn5fit`, test (Playwright + Firebase emulators,
